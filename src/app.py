@@ -20,7 +20,7 @@ app.mount("/static", StaticFiles(directory=os.path.join(Path(__file__).parent,
           "static")), name="static")
 
 # In-memory activity database
-activities = {
+default_activities = {
     "Chess Club": {
         "description": "Learn strategies and compete in chess tournaments",
         "schedule": "Fridays, 3:30 PM - 5:00 PM",
@@ -77,6 +77,9 @@ activities = {
     }
 }
 
+# Initialize app state with activities
+app.state.activities = default_activities
+
 
 @app.get("/")
 def root():
@@ -85,18 +88,18 @@ def root():
 
 @app.get("/activities")
 def get_activities():
-    return activities
+    return app.state.activities
 
 
 @app.post("/activities/{activity_name}/signup")
 def signup_for_activity(activity_name: str, email: str):
     """Sign up a student for an activity"""
     # Validate activity exists
-    if activity_name not in activities:
+    if activity_name not in app.state.activities:
         raise HTTPException(status_code=404, detail="Activity not found")
 
     # Get the specific activity
-    activity = activities[activity_name]
+    activity = app.state.activities[activity_name]
 
     # Validate student is not already signed up
     if email in activity["participants"]:
@@ -111,11 +114,11 @@ def signup_for_activity(activity_name: str, email: str):
 def unregister_from_activity(activity_name: str, email: str):
     """Unregister a student from an activity"""
     # Validate activity exists
-    if activity_name not in activities:
+    if activity_name not in app.state.activities:
         raise HTTPException(status_code=404, detail="Activity not found")
 
     # Get the specific activity
-    activity = activities[activity_name]
+    activity = app.state.activities[activity_name]
 
     # Remove student if they're registered
     if email not in activity["participants"]:
